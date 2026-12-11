@@ -1,28 +1,77 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Picker } from "@react-native-picker/picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
-import { loadExpenses, loadBudgets, loadCategories } from "../utils/storage";
-import { COLORS, GRADIENTS } from "../utils/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { loadExpenses, loadBudgets, loadCategories, getCategoryMeta } from "../utils/storage";
+import { COLORS, GRADIENTS, formatCurrency } from "../utils/theme";
 import dayjs from "dayjs";
+
+function SpendingBarChart({ data, maxValue }) {
+  if (!data || data.length === 0) return null;
+  const max = maxValue || Math.max(...data.map(d => d.value), 1);
+  return (
+    <View style={chartStyles.container}>
+      <View style={chartStyles.barsRow}>
+        {data.map((item, i) => {
+          const heightPct = max > 0 ? (item.value / max) : 0;
+          const barHeight = Math.max(heightPct * 120, item.value > 0 ? 4 : 0);
+          return (
+            <View key={i} style={chartStyles.barCol}>
+              {item.value > 0 && (
+                <Text style={chartStyles.barValue}>{formatCurrency(item.value, 0)}</Text>
+              )}
+              <View style={chartStyles.barBg}>
+                <View style={[chartStyles.barFill, { height: barHeight }]} />
+              </View>
+              <Text style={chartStyles.barLabel} numberOfLines={1}>{item.label}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const chartStyles = StyleSheet.create({
+  container: { marginTop: 8 },
+  barsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 160 },
+  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', marginHorizontal: 2 },
+  barBg: { width: '80%', height: 120, justifyContent: 'flex-end', backgroundColor: COLORS.inputBg, borderRadius: 6, overflow: 'hidden' },
+  barFill: { width: '100%', backgroundColor: COLORS.info, borderRadius: 6 },
+  barValue: { fontSize: 8, color: COLORS.textMuted, marginBottom: 2, textAlign: 'center' },
+  barLabel: { fontSize: 9, color: COLORS.textSecondary, marginTop: 4, textAlign: 'center', fontWeight: '600' },
+});
 
 export default function AnalyticsScreen() {
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState("Month");
+  const [categories, setCategories] = useState([]);
   const [stats, setStats] = useState({ total: 0, count: 0, average: 0, breakdown: [] });
   const [detailedInsights, setDetailedInsights] = useState([]);
   const [spendingTrends, setSpendingTrends] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
+  const [chartData, setChartData] = useState([]);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [insightsGenerated, setInsightsGenerated] = useState(false);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     if (isFocused) {
+      requestIdRef.current += 1;
       calculateAnalytics();
+      setInsightsLoading(false);
       setInsightsGenerated(false);
       setDetailedInsights([]);
       setSpendingTrends([]);
@@ -32,6 +81,8 @@ export default function AnalyticsScreen() {
 
   const calculateAnalytics = React.useCallback(() => {
     const allExpenses = loadExpenses();
+    const loadedCategories = loadCategories();
+    setCategories(loadedCategories);
     const now = dayjs();
 
     const filteredExpenses = allExpenses.filter(item => {
@@ -59,18 +110,51 @@ export default function AnalyticsScreen() {
     })).sort((a, b) => b.amount - a.amount);
 
     setStats({ total, count, average: count > 0 ? total / count : 0, breakdown });
+
+    // Build chart data
+    let chartData = [];
+    if (filter === 'Day') {
+      // Hours 0–23 grouped by 3-hour blocks
+      const blocks = Array(8).fill(0);
+      filteredExpenses.forEach(e => {
+        const hour = dayjs(e.date).hour();
+        blocks[Math.floor(hour / 3)] += e.amount;
+      });
+      chartData = blocks.map((value, i) => ({ label: `${i * 3}h`, value }));
+    } else if (filter === 'Week') {
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const totals = Array(7).fill(0);
+      filteredExpenses.forEach(e => { totals[dayjs(e.date).day()] += e.amount; });
+      chartData = totals.map((value, i) => ({ label: days[i], value }));
+    } else if (filter === 'Month') {
+      // Group by week of month (W1–W4/W5)
+      const weeks = Array(5).fill(0);
+      filteredExpenses.forEach(e => {
+        const week = Math.min(Math.floor((dayjs(e.date).date() - 1) / 7), 4);
+        weeks[week] += e.amount;
+      });
+      chartData = weeks.map((value, i) => ({ label: `W${i + 1}`, value })).filter((_, i) => i < 4 || weeks[4] > 0);
+    } else if (filter === 'Year') {
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const totals = Array(12).fill(0);
+      filteredExpenses.forEach(e => { totals[dayjs(e.date).month()] += e.amount; });
+      chartData = totals.map((value, i) => ({ label: months[i], value }));
+    }
+    setChartData(chartData);
   }, [filter]);
 
   const generateInsights = React.useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setInsightsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    if (reqId !== requestIdRef.current) return;
 
     const allExpenses = loadExpenses();
     const budgets = loadBudgets();
-    const categories = loadCategories();
+    const loadedCategories = loadCategories();
+    setCategories(loadedCategories);
     const now = dayjs();
 
-    // ... (rest of logic stays same, just wrapped)
     const monthExpenses = allExpenses.filter(item => dayjs(item.date).isSame(now, 'month'));
     const monthTotal = monthExpenses.reduce((sum, item) => sum + item.amount, 0);
     const dayOfMonth = now.date();
@@ -87,7 +171,7 @@ export default function AnalyticsScreen() {
     // Unique days with spending
     const spendingDays = new Set(monthExpenses.map(e => dayjs(e.date).format('YYYY-MM-DD'))).size;
 
-    const activeCategories = categories.filter(c => c.active);
+    const activeCategories = loadedCategories.filter(c => c.active);
     const insights = [];
     const trends = [];
     const recs = [];
@@ -118,19 +202,19 @@ export default function AnalyticsScreen() {
         insights.push({
           type: 'danger',
           title: `${cat.label} Budget Exceeded`,
-          description: `${cat.label} spending of ₱${spent.toFixed(0)} has exceeded the monthly budget limit of ₱${limit.toFixed(0)} by ${overPercent.toFixed(1)}%. This represents a significant overspend in a single category.`
+          description: `${cat.label} spending of ${formatCurrency(spent, 0)} has exceeded the monthly budget limit of ${formatCurrency(limit, 0)} by ${overPercent.toFixed(1)}%. This represents a significant overspend in a single category.`
         });
       } else if (spent < limit * 0.2 && limit > 100) {
         insights.push({
           type: 'warning',
           title: `Low ${cat.label} Expense Recorded`,
-          description: `${cat.label} expense of only ₱${spent.toFixed(0)} is unusually low compared to the monthly budget of ₱${limit.toFixed(0)}, suggesting either a partial payment or data entry error.`
+          description: `${cat.label} expense of only ${formatCurrency(spent, 0)} is unusually low compared to the monthly budget of ${formatCurrency(limit, 0)}, suggesting either a partial payment or data entry error.`
         });
       } else if (spent <= limit * 0.7) {
         insights.push({
           type: 'info',
           title: `${cat.label} Within Budget`,
-          description: `${cat.label} expense of ₱${spent.toFixed(0)} is well within the monthly limit of ₱${limit.toFixed(0)}, showing good control in this category.`
+          description: `${cat.label} expense of ${formatCurrency(spent, 0)} is well within the monthly limit of ${formatCurrency(limit, 0)}, showing good control in this category.`
         });
       }
     });
@@ -146,11 +230,12 @@ export default function AnalyticsScreen() {
 
     // High single transaction
     const maxExpense = monthExpenses.reduce((max, e) => e.amount > max.amount ? e : max, monthExpenses[0]);
-    if (maxExpense && maxExpense.amount > monthTotal * 0.4 && monthExpenses.length > 1) {
+    if (maxExpense && monthTotal > 0 && maxExpense.amount > monthTotal * 0.4 && monthExpenses.length > 1) {
+      const maxLabel = getCategoryMeta(maxExpense.category, loadedCategories).label;
       insights.push({
         type: 'warning',
         title: 'Large Single Transaction Detected',
-        description: `A single ${maxExpense.category} expense of ₱${maxExpense.amount.toFixed(0)} accounts for ${((maxExpense.amount / monthTotal) * 100).toFixed(0)}% of your total monthly spending. Review if this is a one-time or recurring expense.`
+        description: `A single ${maxLabel} expense of ${formatCurrency(maxExpense.amount, 0)} accounts for ${((maxExpense.amount / monthTotal) * 100).toFixed(0)}% of your total monthly spending. Review if this is a one-time or recurring expense.`
       });
     }
 
@@ -225,15 +310,24 @@ export default function AnalyticsScreen() {
       });
     }
 
-    // Savings recommendation
-    if (stats.breakdown.length > 0) {
-      const topCat = stats.breakdown[0];
+    // Savings recommendation (always based on current month's breakdown)
+    const monthBreakdown = Object.keys(categorySpend)
+      .map(cat => ({
+        category: cat,
+        amount: categorySpend[cat],
+        percent: monthTotal > 0 ? (categorySpend[cat] / monthTotal) * 100 : 0,
+      }))
+      .sort((a, b) => b.amount - a.amount);
+
+    if (monthBreakdown.length > 0) {
+      const topCat = monthBreakdown[0];
       if (topCat.percent > 40) {
         const savings20 = topCat.amount * 0.2;
+        const topLabel = getCategoryMeta(topCat.category, loadedCategories).label;
         recs.push({
           priority: 'medium',
-          title: `Diversify ${topCat.category.charAt(0).toUpperCase() + topCat.category.slice(1)} Spending`,
-          description: `${topCat.category.toUpperCase()} accounts for ${topCat.percent.toFixed(0)}% of total spending. Reducing it by 20% would save ₱${savings20.toFixed(0)}/month or ₱${(savings20 * 12).toFixed(0)}/year.`
+          title: `Diversify ${topLabel} Spending`,
+          description: `${topLabel.toUpperCase()} accounts for ${topCat.percent.toFixed(0)}% of this month's spending. Reducing it by 20% would save ${formatCurrency(savings20, 0)}/month or ${formatCurrency(savings20 * 12, 0)}/year.`
         });
       }
     }
@@ -243,7 +337,7 @@ export default function AnalyticsScreen() {
     recs.push({
       priority: 'low',
       title: 'Create Emergency Savings Buffer',
-      description: `Based on your projected monthly spending of ₱${projectedMonthly.toFixed(0)}, aim to save at least ₱${(projectedMonthly * 3).toFixed(0)} as 3-month emergency fund.`
+      description: `Based on your projected monthly spending of ${formatCurrency(projectedMonthly, 0)}, aim to save at least ${formatCurrency(projectedMonthly * 3, 0)} as 3-month emergency fund.`
     });
 
     setDetailedInsights(insights);
@@ -251,42 +345,43 @@ export default function AnalyticsScreen() {
     setRecommendations(recs);
     setInsightsLoading(false);
     setInsightsGenerated(true);
-  }, [stats.breakdown]);
-
-  const getEmoji = (cat) => {
-    const emojis = { food: "🍽️", grocery: "🛒", rent: "🏠", bills: "📄", fare: "🚕", other: "💸" };
-    return emojis[cat] || "💰";
-  };
+  }, []);
 
   const getPriorityStyle = (priority) => {
     switch (priority) {
-      case 'high': return { bg: '#FEE2E2', text: '#DC2626' };
-      case 'medium': return { bg: '#FEF3C7', text: '#D97706' };
-      case 'low': return { bg: '#DBEAFE', text: '#2563EB' };
+      case 'high': return { bg: COLORS.dangerFaint, text: COLORS.dangerDark };
+      case 'medium': return { bg: COLORS.warningMedFaint, text: COLORS.warningDark };
+      case 'low': return { bg: COLORS.infoFaint, text: COLORS.infoDark };
       default: return { bg: COLORS.inputBg, text: COLORS.textSecondary };
     }
   };
 
   const getInsightBorderColor = (type) => {
     switch (type) {
-      case 'danger': return '#FCA5A5';
-      case 'warning': return '#FDE68A';
-      case 'info': return '#93C5FD';
+      case 'danger': return COLORS.dangerLight;
+      case 'warning': return COLORS.warningLight;
+      case 'info': return COLORS.infoLight;
       default: return COLORS.border;
     }
   };
 
   const getInsightIcon = (type) => {
     switch (type) {
-      case 'danger': return { name: 'alert-circle', color: '#DC2626' };
-      case 'warning': return { name: 'alert-circle-outline', color: '#D97706' };
-      case 'info': return { name: 'information-circle', color: '#2563EB' };
+      case 'danger': return { name: 'alert-circle', color: COLORS.dangerDark };
+      case 'warning': return { name: 'alert-circle-outline', color: COLORS.warningDark };
+      case 'info': return { name: 'information-circle', color: COLORS.infoDark };
       default: return { name: 'ellipse', color: COLORS.textMuted };
     }
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 }}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[
+        styles.contentContainer,
+        { paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: 90 + insets.bottom }
+      ]}
+    >
       <LinearGradient colors={GRADIENTS.analytics} style={styles.hero}>
         <Text style={styles.heroTitle}>Spending Insights</Text>
         <Text style={styles.heroSubtitle}>Analysis of your financial habits</Text>
@@ -299,6 +394,7 @@ export default function AnalyticsScreen() {
             selectedValue={filter}
             onValueChange={(val) => setFilter(val)}
             style={styles.picker}
+            itemStyle={Platform.OS === 'ios' ? { height: 50, fontSize: 15 } : undefined}
             dropdownIconColor={COLORS.textSecondary}
           >
             <Picker.Item label="Today" value="Day" />
@@ -327,7 +423,7 @@ export default function AnalyticsScreen() {
       <View style={styles.statsGrid}>
         <View style={[styles.statBox, { borderBottomColor: COLORS.danger, borderBottomWidth: 3 }]}>
           <Text style={styles.statLabel}>Total Spent</Text>
-          <Text style={[styles.statValue, { color: COLORS.danger }]}>₱{stats.total.toFixed(2)}</Text>
+          <Text style={[styles.statValue, { color: COLORS.danger }]}>{formatCurrency(stats.total)}</Text>
         </View>
         <View style={[styles.statBox, { borderBottomColor: COLORS.info, borderBottomWidth: 3 }]}>
           <Text style={styles.statLabel}>Transactions</Text>
@@ -335,23 +431,33 @@ export default function AnalyticsScreen() {
         </View>
         <View style={[styles.statBox, { borderBottomColor: COLORS.primary, borderBottomWidth: 3 }]}>
           <Text style={styles.statLabel}>Avg Transaction</Text>
-          <Text style={[styles.statValue, { color: COLORS.primary }]}>₱{stats.average.toFixed(2)}</Text>
+          <Text style={[styles.statValue, { color: COLORS.primary }]}>{formatCurrency(stats.average)}</Text>
         </View>
       </View>
 
+      {chartData.some(d => d.value > 0) && (
+        <View style={[styles.breakdownCard, { marginBottom: 20 }]}>
+          <Text style={styles.breakdownTitle}>Spending Chart</Text>
+          <SpendingBarChart data={chartData} />
+        </View>
+      )}
+
       <View style={styles.breakdownCard}>
         <Text style={styles.breakdownTitle}>Category Breakdown</Text>
-        {stats.breakdown.map((item) => (
-          <View key={item.category} style={styles.categoryRow}>
-            <View style={styles.rowInfo}>
-              <Text style={styles.catName}>{getEmoji(item.category)} {item.category.toUpperCase()}</Text>
-              <Text style={styles.catAmount}>₱{item.amount.toFixed(2)} <Text style={styles.percentInline}>({item.percent.toFixed(0)}%)</Text></Text>
+        {stats.breakdown.map((item) => {
+          const meta = getCategoryMeta(item.category, categories);
+          return (
+            <View key={item.category} style={styles.categoryRow}>
+              <View style={styles.rowInfo}>
+                <Text style={styles.catName}>{meta.emoji} {meta.label.toUpperCase()}</Text>
+                <Text style={styles.catAmount}>{formatCurrency(item.amount)} <Text style={styles.percentInline}>({item.percent.toFixed(0)}%)</Text></Text>
+              </View>
+              <View style={styles.barBg}>
+                <View style={[styles.barFill, { width: `${Math.min(item.percent, 100)}%` }]} />
+              </View>
             </View>
-            <View style={styles.barBg}>
-              <View style={[styles.barFill, { width: `${item.percent}%` }]} />
-            </View>
-          </View>
-        ))}
+          );
+        })}
         {stats.count === 0 && <Text style={styles.emptyText}>No data for this period.</Text>}
       </View>
 
@@ -438,15 +544,16 @@ export default function AnalyticsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 16 },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  contentContainer: { paddingHorizontal: 16 },
   hero: { borderRadius: 24, padding: 30, alignItems: 'center', marginBottom: 16, marginTop: 10 },
   heroTitle: { color: COLORS.white, fontSize: 28, fontWeight: "bold", textAlign: 'center' },
   heroSubtitle: { color: '#BFDBFE', fontSize: 14, marginTop: 4, textAlign: 'center' },
   // Controls row
-  controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  filterDropdown: { backgroundColor: COLORS.card, borderRadius: 12, overflow: 'hidden', width: '40%', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, borderWidth: 1, borderColor: COLORS.border },
-  picker: { height: 48, width: '100%' },
-  generateBtn: { backgroundColor: COLORS.secondary, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 18, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
+  controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 },
+  filterDropdown: { flex: 1, backgroundColor: COLORS.card, borderRadius: 12, overflow: 'hidden', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, borderWidth: 1, borderColor: COLORS.border },
+  picker: Platform.OS === 'android' ? { height: 50, width: '100%' } : { width: '100%' },
+  generateBtn: { flexShrink: 0, backgroundColor: COLORS.secondary, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 16, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
   generateBtnText: { color: COLORS.white, fontWeight: '700', fontSize: 14 },
   statsGrid: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
   statBox: { backgroundColor: COLORS.card, padding: 15, borderRadius: 16, width: '31%', elevation: 2, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4 },
