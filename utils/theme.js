@@ -72,5 +72,5 @@ export const CURRENCY_SYMBOL = '₱';
 export const formatCurrency = (amount, decimals = 2) => {
   const num = Number(amount);
   const safe = Number.isFinite(num) ? num : 0;
-  return `${CURRENCY_SYMBOL}${safe.toFixed(decimals)}`;
+  return `₱${safe.toFixed(decimals)}`;
 };

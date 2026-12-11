@@ -6,7 +6,6 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CURRENCIES, useCurrency } from "../utils/CurrencyContext";
 import { COLORS, GRADIENTS } from "../utils/theme";
 import {
   requestNotificationPermission,
@@ -17,8 +16,6 @@ import {
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { currency, setCurrency, format } = useCurrency();
-
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderHour, setReminderHour] = useState('20');
   const [reminderMinute, setReminderMinute] = useState('00');
@@ -72,34 +69,6 @@ export default function SettingsScreen() {
         <Text style={styles.heroTitle}>Settings</Text>
         <Text style={styles.heroSubtitle}>Customize your experience</Text>
       </LinearGradient>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Currency</Text>
-        <Text style={styles.sectionSub}>Amounts display in the selected currency symbol.</Text>
-        <View style={styles.previewBox}>
-          <Text style={styles.previewLabel}>Preview</Text>
-          <Text style={styles.previewAmount}>{format(12345.67)}</Text>
-        </View>
-        {CURRENCIES.map(c => (
-          <TouchableOpacity
-            key={c.code}
-            style={[styles.currencyRow, currency.code === c.code && styles.currencyRowActive]}
-            onPress={() => setCurrency(c.code)}
-            activeOpacity={0.7}
-          >
-            <View style={styles.currencyLeft}>
-              <Text style={styles.currencySymbol}>{c.symbol}</Text>
-              <View>
-                <Text style={styles.currencyCode}>{c.code}</Text>
-                <Text style={styles.currencyLabel}>{c.label}</Text>
-              </View>
-            </View>
-            {currency.code === c.code && (
-              <Ionicons name="checkmark-circle" size={22} color={COLORS.primary} />
-            )}
-          </TouchableOpacity>
-        ))}
-      </View>
 
       <View style={[styles.card, { marginTop: 16 }]}>
         <Text style={styles.sectionTitle}>Notifications</Text>
@@ -163,15 +132,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 20, padding: 20, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 6 },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.secondary, marginBottom: 4 },
   sectionSub: { fontSize: 13, color: COLORS.textMuted, marginBottom: 16 },
-  previewBox: { backgroundColor: COLORS.inputBg, borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 16 },
-  previewLabel: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  previewAmount: { fontSize: 32, fontWeight: '800', color: COLORS.secondary, marginTop: 4 },
-  currencyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, paddingHorizontal: 12, borderRadius: 14, marginBottom: 6, backgroundColor: COLORS.inputBg },
-  currencyRowActive: { backgroundColor: COLORS.primaryFaint, borderWidth: 1.5, borderColor: COLORS.primary },
-  currencyLeft: { flexDirection: 'row', alignItems: 'center' },
-  currencySymbol: { fontSize: 22, fontWeight: '800', color: COLORS.secondary, width: 40, textAlign: 'center', marginRight: 12 },
-  currencyCode: { fontSize: 15, fontWeight: '700', color: COLORS.secondary },
-  currencyLabel: { fontSize: 12, color: COLORS.textMuted, marginTop: 1 },
 });
 
 const notifStyles = StyleSheet.create({
