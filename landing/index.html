@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Personal Finance Tracker</title>
+  <meta name="description" content="FinTrack is a free offline personal finance app. Track expenses, manage budgets, set savings goals, and gain insights into your spending — no account needed." />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:        #10B981;
+      --green-dark:   #059669;
+      --green-light:  #D1FAE5;
+      --green-faint:  #ECFDF5;
+      --slate:        #1F2937;
+      --slate-light:  #374151;
+      --text:         #111827;
+      --text-mid:     #6B7280;
+      --text-light:   #9CA3AF;
+      --border:       #E5E7EB;
+      --bg:           #F9FAFB;
+      --white:        #FFFFFF;
+      --danger:       #EF4444;
+      --info:         #3B82F6;
+      --amber:        #F59E0B;
+      --radius:       16px;
+      --shadow-sm:    0 1px 3px rgba(0,0,0,.08);
+      --shadow-md:    0 4px 16px rgba(0,0,0,.10);
+      --shadow-lg:    0 16px 48px rgba(0,0,0,.14);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--white);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    img { display: block; max-width: 100%; }
+
+    /* ── Layout helpers ────────────────────────────────────────────── */
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .section    { padding: 96px 0; }
+    .section-sm { padding: 64px 0; }
+
+    /* ── Typography ────────────────────────────────────────────────── */
+    .label {
+      display: inline-block;
+      font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--green); background: var(--green-faint);
+      padding: 4px 12px; border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
+    h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+    h3 { font-size: 1.15rem; font-weight: 700; }
+    p  { color: var(--text-mid); font-size: 1.05rem; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Buttons ───────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 28px; border-radius: 999px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      border: none;
+    }
+    .btn:hover  { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); opacity: .9; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: var(--white);
+      box-shadow: 0 4px 20px rgba(16,185,129,.35);
+    }
+    .btn-primary:hover { box-shadow: 0 8px 28px rgba(16,185,129,.45); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--slate);
+      border: 2px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--green); color: var(--green); background: var(--green-faint); }
+
+    .btn-ghost {
+      background: rgba(255,255,255,.12);
+      color: var(--white);
+      border: 2px solid rgba(255,255,255,.25);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,.22); }
+
+    /* ── Nav ───────────────────────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.2rem; font-weight: 800; color: var(--slate);
+    }
+    .nav-logo-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-logo-icon img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+    .nav-links { display: flex; align-items: center; gap: 8px; }
+    .nav-links a {
+      font-size: 14px; font-weight: 600; color: var(--text-mid);
+      padding: 8px 14px; border-radius: 999px;
+      transition: color .15s, background .15s;
+    }
+    .nav-links a:hover { color: var(--slate); background: var(--bg); }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+    }
+
+    /* ── Hero ──────────────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(160deg, var(--slate) 0%, var(--slate-light) 100%);
+      padding: 100px 0 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 60% at 70% 40%, rgba(16,185,129,.18), transparent);
+      pointer-events: none;
+    }
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .hero h1 { color: var(--white); margin-bottom: 20px; }
+    .hero p   { color: rgba(255,255,255,.7); font-size: 1.15rem; margin-bottom: 36px; max-width: 480px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-badges  { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 32px; }
+    .badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 999px; padding: 6px 14px;
+      font-size: 13px; font-weight: 600; color: rgba(255,255,255,.75);
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+    /* Phone mockup */
+    .hero-visual {
+      display: flex; justify-content: center; align-items: flex-end;
+      position: relative; z-index: 1;
+    }
+    .phone-stack {
+      display: flex; align-items: flex-end; gap: -20px;
+      position: relative;
+    }
+    .phone {
+      width: 220px;
+      background: #0D1117;
+      border-radius: 36px;
+      border: 2px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-notch {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 90px; height: 24px;
+      background: #0D1117;
+      border-radius: 0 0 16px 16px;
+      z-index: 10;
+    }
+    .phone-screen {
+      width: 100%;
+      aspect-ratio: 9/19;
+      background: #F9FAFB;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    /* Simulated screens */
+    .screen-home { background: #F9FAFB; }
+    .screen-bar {
+      height: 48px;
+      background: linear-gradient(135deg, #10B981, #059669);
+      border-radius: 0 0 20px 20px;
+      margin: 8px 10px 0;
+      display: flex; align-items: flex-end; padding-bottom: 10px; justify-content: center;
+      font-size: 9px; font-weight: 700; color: white;
+    }
+    .screen-cards { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .screen-card {
+      background: white; border-radius: 10px; padding: 8px 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+    .screen-card-label { font-size: 7px; color: #9CA3AF; font-weight: 600; text-transform: uppercase; }
+    .screen-card-value { font-size: 11px; font-weight: 800; color: #1F2937; margin-top: 1px; }
+    .screen-card-value.green { color: #10B981; }
+    .screen-card-value.red   { color: #EF4444; }
+    .screen-row { display: flex; gap: 6px; }
+    .screen-row .screen-card { flex: 1; }
+    .screen-tx { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+    .screen-tx-item {
+      background: white; border-radius: 8px; padding: 6px 8px;
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    }
+    .screen-tx-icon {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #F3F4F6; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; flex-shrink: 0;
+    }
+    .screen-tx-info { flex: 1; }
+    .screen-tx-cat  { font-size: 7px; font-weight: 700; color: #1F2937; }
+    .screen-tx-note { font-size: 6px; color: #9CA3AF; }
+    .screen-tx-amt  { font-size: 8px; font-weight: 700; color: #EF4444; }
+    .screen-tx-amt.inc { color: #10B981; }
+    .screen-tabbar {
+      margin-top: auto; height: 36px;
+      background: rgba(31,41,55,.95);
+      border-radius: 12px 12px 0 0;
+      display: flex; align-items: center; justify-content: space-around;
+      padding: 0 4px;
+    }
+    .screen-tabbar-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 5px; color: rgba(255,255,255,.5); font-weight: 600;
+    }
+    .screen-tabbar-item.active { color: #10B981; }
+    .screen-tabbar-dot { width: 14px; height: 14px; border-radius: 4px; background: rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; font-size:8px; }
+    .screen-tabbar-item.active .screen-tabbar-dot { background: rgba(16,185,129,.2); }
+
+    .phone-secondary {
+      width: 190px;
+      margin-left: -32px;
+      margin-bottom: 24px;
+      opacity: .85;
+      transform: rotate(5deg);
+    }
+    .phone-tertiary {
+      width: 190px;
+      margin-left: -32px;
+      margin-bottom: 48px;
+      opacity: .7;
+      transform: rotate(10deg);
+    }
+
+    @media (max-width: 860px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-visual { margin-top: 24px; }
+      .phone-secondary, .phone-tertiary { display: none; }
+    }
+
+    /* ── Stats bar ─────────────────────────────────────────────────── */
+    .stats-bar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 0;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+    }
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-number { font-size: 2rem; font-weight: 900; color: var(--slate); line-height: 1; }
+    .stat-label  { font-size: 13px; color: var(--text-mid); margin-top: 4px; font-weight: 500; }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .stat-item:nth-child(2) { border-right: none; }
+      .stat-item:nth-child(3) { border-top: 1px solid var(--border); }
+    }
+
+    /* ── Features grid ─────────────────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 56px;
+    }
+    .feature-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: box-shadow .2s, transform .2s, border-color .2s;
+    }
+    .feature-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-3px);
+      border-color: var(--green-light);
+    }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: var(--green-faint);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 16px;
+    }
+    .feature-card h3 { margin-bottom: 8px; color: var(--slate); }
+    .feature-card p  { font-size: .93rem; }
+
+    @media (max-width: 860px) { .features-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 540px) { .features-grid { grid-template-columns: 1fr; } }
+
+    /* ── App preview section ───────────────────────────────────────── */
+    .preview-section { background: var(--bg); }
+    .preview-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+    .preview-tab {
+      padding: 8px 20px; border-radius: 999px;
+      font-size: 14px; font-weight: 600;
+      border: 2px solid var(--border);
+      background: var(--white); color: var(--text-mid);
+      cursor: pointer; transition: all .15s;
+    }
+    .preview-tab.active, .preview-tab:hover {
+      background: var(--green); color: var(--white); border-color: var(--green);
+    }
+
+    .preview-showcase {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .preview-info h2 { margin-bottom: 16px; }
+    .preview-info p  { margin-bottom: 24px; }
+    .preview-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .preview-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: .95rem; color: var(--text-mid);
+    }
+    .preview-list li::before {
+      content: '✓'; color: var(--green);
+      font-weight: 800; font-size: .9rem; margin-top: 2px; flex-shrink: 0;
+    }
+
+    .preview-mockup {
+      display: flex; justify-content: center; gap: 20px;
+      align-items: flex-start;
+    }
+    .mockup-phone {
+      width: 200px;
+      background: var(--slate);
+      border-radius: 32px;
+      border: 2px solid rgba(255,255,255,.1);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .mockup-screen {
+      width: 100%;
+      aspect-ratio: 9/19.5;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Screen variations */
+    .mockup-header {
+      padding: 14px 12px 12px;
+      background: linear-gradient(135deg, #10B981, #059669);
+    }
+    .mockup-header-title { font-size: 10px; font-weight: 800; color: white; }
+    .mockup-header-sub   { font-size: 7px; color: rgba(255,255,255,.75); margin-top: 1px; }
+    .mockup-header-amount { font-size: 18px; font-weight: 900; color: white; margin-top: 6px; }
+    .mockup-header-row { display: flex; gap: 8px; margin-top: 8px; }
+    .mockup-stat-pill {
+      flex: 1; background: rgba(0,0,0,.2); border-radius: 8px; padding: 5px 7px;
+    }
+    .mockup-stat-pill .label2 { font-size: 6px; color: rgba(255,255,255,.65); text-transform: uppercase; letter-spacing: .05em; }
+    .mockup-stat-pill .val    { font-size: 9px; font-weight: 800; color: white; }
+
+    .mockup-body { padding: 10px; display: flex; flex-direction: column; gap: 7px; flex: 1; overflow: hidden; }
+
+    .mockup-section-title { font-size: 8px; font-weight: 700; color: #1F2937; margin-bottom: 2px; }
+    .mockup-card {
+      background: white; border-radius: 10px; padding: 8px 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .mockup-card-row { display: flex; justify-content: space-between; align-items: center; }
+    .mockup-card-label { font-size: 7px; color: #6B7280; font-weight: 600; }
+    .mockup-card-value { font-size: 9px; font-weight: 800; color: #1F2937; }
+    .mockup-card-value.g { color: #10B981; }
+    .mockup-card-value.r { color: #EF4444; }
+    .mockup-progress-bg { height: 5px; background: #E5E7EB; border-radius: 3px; margin-top: 5px; overflow: hidden; }
+    .mockup-progress-fill { height: 100%; border-radius: 3px; }
+
+    .mockup-tx-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid #F3F4F6;
+    }
+    .mockup-tx-item:last-child { border-bottom: none; }
+    .mockup-tx-icon { width: 20px; height: 20px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; }
+    .mockup-tx-info { flex: 1; }
+    .mockup-tx-cat  { font-size: 7px; font-weight: 700; color: #1F2937; }
+    .mockup-tx-note { font-size: 6px; color: #9CA3AF; }
+    .mockup-tx-amt  { font-size: 8px; font-weight: 700; }
+
+    .mockup-bar-chart { display: flex; align-items: flex-end; gap: 4px; height: 48px; padding: 0 2px; }
+    .mockup-bar-wrap  { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+    .mockup-bar       { width: 100%; border-radius: 3px 3px 0 0; background: #10B981; min-height: 2px; }
+    .mockup-bar-lbl   { font-size: 5px; color: #9CA3AF; }
+
+    .mockup-goal-item { display: flex; flex-direction: column; gap: 3px; padding: 5px 0; border-bottom: 1px solid #F3F4F6; }
+    .mockup-goal-item:last-child { border-bottom: none; }
+    .mockup-goal-row  { display: flex; justify-content: space-between; align-items: center; }
+    .mockup-goal-name { font-size: 7px; font-weight: 700; color: #1F2937; }
+    .mockup-goal-pct  { font-size: 7px; font-weight: 700; color: #10B981; }
+
+    .mockup-tabbar {
+      height: 32px; background: rgba(31,41,55,.95);
+      display: flex; align-items: center; justify-content: space-around;
+      flex-shrink: 0;
+    }
+    .mockup-tab { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .mockup-tab-icon { font-size: 10px; }
+    .mockup-tab-label { font-size: 5px; color: rgba(255,255,255,.45); font-weight: 600; }
+    .mockup-tab.active .mockup-tab-label { color: #10B981; }
+
+    @media (max-width: 860px) {
+      .preview-showcase { grid-template-columns: 1fr; }
+      .preview-mockup   { margin-top: 24px; }
+    }
+
+    /* ── Currencies section ────────────────────────────────────────── */
+    .currencies-section { background: var(--white); }
+    .currencies-grid {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: center; margin-top: 40px;
+    }
+    .currency-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 999px; padding: 10px 20px;
+      font-size: 15px; font-weight: 700; color: var(--slate);
+      transition: all .15s;
+    }
+    .currency-pill:hover { border-color: var(--green); background: var(--green-faint); color: var(--green); }
+    .currency-symbol { font-size: 18px; }
+
+    /* ── Download section ──────────────────────────────────────────── */
+    .download-section {
+      background: linear-gradient(135deg, var(--slate), var(--slate-light));
+      position: relative; overflow: hidden;
+    }
+    .download-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 50% 80% at 80% 50%, rgba(16,185,129,.15), transparent);
+    }
+    .download-inner {
+      position: relative; z-index: 1;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 48px; align-items: center;
+    }
+    .download-content h2 { color: var(--white); margin-bottom: 16px; }
+    .download-content p  { color: rgba(255,255,255,.7); margin-bottom: 32px; }
+    .download-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+    .download-btn {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,.1);
+      border: 2px solid rgba(255,255,255,.2);
+      border-radius: 14px; padding: 14px 24px;
+      color: var(--white); cursor: pointer;
+      transition: all .15s;
+    }
+    .download-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.4); transform: translateY(-2px); }
+    .download-btn-icon { font-size: 28px; line-height: 1; }
+    .download-btn-text small { display: block; font-size: 11px; opacity: .7; font-weight: 500; }
+    .download-btn-text strong { display: block; font-size: 16px; font-weight: 800; }
+
+    .download-note {
+      margin-top: 24px; display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: rgba(255,255,255,.5);
+    }
+
+    .download-visual {
+      display: flex; justify-content: center;
+      position: relative;
+    }
+    .download-phone {
+      width: 200px;
+      background: rgba(255,255,255,.06);
+      border: 2px solid rgba(255,255,255,.12);
+      border-radius: 36px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.4);
+      overflow: hidden;
+    }
+
+    @media (max-width: 760px) {
+      .download-inner  { grid-template-columns: 1fr; }
+      .download-visual { display: none; }
+    }
+
+    /* ── Tech stack ────────────────────────────────────────────────── */
+    .tech-section { background: var(--bg); }
+    .tech-grid {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: center; margin-top: 40px;
+    }
+    .tech-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 18px;
+      font-size: 14px; font-weight: 600; color: var(--slate);
+      box-shadow: var(--shadow-sm);
+    }
+    .tech-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    footer {
+      background: var(--slate);
+      padding: 48px 0 32px;
+      color: rgba(255,255,255,.6);
+    }
+    .footer-inner {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 16px;
+    }
+    .footer-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.1rem; font-weight: 800; color: var(--white);
+    }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { font-size: 14px; color: rgba(255,255,255,.5); font-weight: 500; transition: color .15s; }
+    .footer-links a:hover { color: var(--white); }
+    .footer-copy { font-size: 13px; text-align: center; padding-top: 32px; border-top: 1px solid rgba(255,255,255,.08); margin-top: 32px; }
+
+    /* ── Scroll animations ─────────────────────────────────────────── */
+    .fade-up {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    .section-header { text-align: center; max-width: 640px; margin: 0 auto 0; }
+    .section-header p { margin-top: 12px; font-size: 1.08rem; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="container nav-inner">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">
+        <img src="../assets/logo.png" alt="FinTrack Logo" />
+      </div>
+      FinTrack
+    </div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#preview">Preview</a>
+      <a href="#download">Download</a>
+    </div>
+    <div class="nav-cta">
+      <a href="#download" class="btn btn-primary" style="padding:10px 20px;font-size:14px;">
+        Download APK
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── HERO ────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-content">
+      <span class="label">Free · Offline · No Account Needed</span>
+      <div style="margin-bottom:20px;">
+        <img src="../assets/logo.png" alt="FinTrack Logo" style="width:100px;height:100px;object-fit:cover;border-radius:50%;mix-blend-mode:screen;" />
+      </div>
+      <h1>Your Money,<br><span class="gradient-text">Fully in Control</span></h1>
+      <p>FinTrack helps you track expenses, manage budgets, hit savings goals, and understand your spending habits — all stored privately on your device.</p>
+      <div class="hero-actions">
+        <a href="#download" class="btn btn-primary">⬇ Download APK</a>
+        <a href="#preview"  class="btn btn-ghost">See Preview</a>
+      </div>
+      <div class="hero-badges">
+        <span class="badge"><span class="badge-dot"></span>Android</span>
+        <span class="badge"><span class="badge-dot"></span>100% Offline</span>
+        <span class="badge"><span class="badge-dot"></span>No Ads</span>
+        <span class="badge"><span class="badge-dot"></span>Free Forever</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="phone-stack">
+        <!-- Main phone — Home screen -->
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen screen-home">
+            <div class="screen-bar">This Month's Balance</div>
+            <div class="screen-cards">
+              <div class="screen-card" style="text-align:center;padding:10px;">
+                <div class="screen-card-label">Net Balance</div>
+                <div class="screen-card-value green" style="font-size:16px;">₱14,320.00</div>
+              </div>
+              <div class="screen-row">
+                <div class="screen-card">
+                  <div class="screen-card-label">Income</div>
+                  <div class="screen-card-value green">₱32,000</div>
+                </div>
+                <div class="screen-card">
+                  <div class="screen-card-label">Expenses</div>
+                  <div class="screen-card-value red">₱17,680</div>
+                </div>
+              </div>
+            </div>
+            <div style="padding:4px 8px 2px;font-size:7px;font-weight:700;color:#1F2937;">Recent Transactions</div>
+            <div class="screen-tx">
+              <div class="screen-tx-item">
+                <div class="screen-tx-icon">🍽️</div>
+                <div class="screen-tx-info">
+                  <div class="screen-tx-cat">FOOD</div>
+                  <div class="screen-tx-note">Lunch</div>
+                </div>
+                <div class="screen-tx-amt">-₱185</div>
+              </div>
+              <div class="screen-tx-item">
+                <div class="screen-tx-icon">💼</div>
+                <div class="screen-tx-info">
+                  <div class="screen-tx-cat">SALARY</div>
+                  <div class="screen-tx-note">Semi-monthly</div>
+                </div>
+                <div class="screen-tx-amt inc">+₱15,000</div>
+              </div>
+              <div class="screen-tx-item">
+                <div class="screen-tx-icon">🚕</div>
+                <div class="screen-tx-info">
+                  <div class="screen-tx-cat">FARE</div>
+                  <div class="screen-tx-note">Grab ride</div>
+                </div>
+                <div class="screen-tx-amt">-₱120</div>
+              </div>
+              <div class="screen-tx-item">
+                <div class="screen-tx-icon">🛒</div>
+                <div class="screen-tx-info">
+                  <div class="screen-tx-cat">GROCERY</div>
+                  <div class="screen-tx-note">SM Supermarket</div>
+                </div>
+                <div class="screen-tx-amt">-₱750</div>
+              </div>
+            </div>
+            <div class="screen-tabbar">
+              <div class="screen-tabbar-item active">
+                <div class="screen-tabbar-dot">🏠</div>
+                Home
+              </div>
+              <div class="screen-tabbar-item">
+                <div class="screen-tabbar-dot">↕</div>
+                Trans
+              </div>
+              <div class="screen-tabbar-item">
+                <div class="screen-tabbar-dot">🚩</div>
+                Goals
+              </div>
+              <div class="screen-tabbar-item">
+                <div class="screen-tabbar-dot">👛</div>
+                Budget
+              </div>
+              <div class="screen-tabbar-item">
+                <div class="screen-tabbar-dot">📊</div>
+                Stats
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS BAR ────────────────────────────────────────────────────── -->
+<div class="stats-bar">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-number">6</div>
+        <div class="stat-label">Tab Screens</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">10</div>
+        <div class="stat-label">Currencies</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">100%</div>
+        <div class="stat-label">Offline</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">0</div>
+        <div class="stat-label">Ads / Tracking</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FEATURES ─────────────────────────────────────────────────────── -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-header fade-up">
+      <span class="label">Everything You Need</span>
+      <h2>Built for real personal finance</h2>
+      <p>Everything you need to understand and control your money, in one clean app.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🏠</div>
+        <h3>Live Dashboard</h3>
+        <p>Your monthly balance, savings rate, budget alerts, top spending category, and recent transactions — all on one screen the moment you open the app.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">💸</div>
+        <h3>Expense & Income Tracking</h3>
+        <p>Log expenses and income in one unified screen. Search, filter by date range or category, and paginate through your full history with ease.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🔁</div>
+        <h3>Recurring Transactions</h3>
+        <p>Mark any expense as recurring. It auto-logs itself every month on your chosen day — no manual entry for rent, subscriptions, or regular bills.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">👛</div>
+        <h3>Budget Management</h3>
+        <p>Set monthly limits per category. Visual progress bars warn you at 80% and alert you when you go over. Push notifications fire automatically.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">📊</div>
+        <h3>Spending Analytics</h3>
+        <p>Bar charts by day, week, month, or year. Category breakdown with percentages. One tap generates detailed insights, trends, and recommendations.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🚩</div>
+        <h3>Savings Goals</h3>
+        <p>Create goals like "New Laptop" or "Vacation Fund". Deposit savings anytime, watch your progress bar fill up, and get a celebration when you hit the target.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🌍</div>
+        <h3>Multi-Currency</h3>
+        <p>Switch between 10 currencies — PHP, USD, EUR, GBP, JPY, AUD, CAD, SGD, KRW, INR. The symbol updates live across every screen instantly.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🔔</div>
+        <h3>Smart Notifications</h3>
+        <p>Schedule a daily reminder to log your expenses at a custom time. Budget alerts notify you the moment a category crosses 80% or 100% of its limit.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">🔒</div>
+        <h3>Fully Private</h3>
+        <p>All data lives in a SQLite database on your device. No internet connection required. No server. No account. No data ever leaves your phone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── APP PREVIEW ──────────────────────────────────────────────────── -->
+<section class="section preview-section" id="preview">
+  <div class="container">
+    <div class="section-header fade-up">
+      <span class="label">App Preview</span>
+      <h2>See every screen in action</h2>
+      <p>Tap a tab below to explore each section of the app.</p>
+    </div>
+
+    <div style="margin-top:40px;">
+      <div class="preview-tabs" id="previewTabs">
+        <button class="preview-tab active" data-tab="home">🏠 Home</button>
+        <button class="preview-tab" data-tab="transactions">💸 Transactions</button>
+        <button class="preview-tab" data-tab="budget">👛 Budget</button>
+        <button class="preview-tab" data-tab="analytics">📊 Analytics</button>
+        <button class="preview-tab" data-tab="goals">🚩 Goals</button>
+        <button class="preview-tab" data-tab="settings">⚙️ Settings</button>
+      </div>
+
+      <!-- HOME preview -->
+      <div class="preview-showcase" id="tab-home">
+        <div class="preview-info fade-up">
+          <h2>Dashboard that tells the full story</h2>
+          <p>Open the app and instantly know where you stand financially — this month's net balance, how much you've earned, spent, and saved.</p>
+          <ul class="preview-list">
+            <li>Green/red hero based on surplus or deficit</li>
+            <li>Savings rate shown as a percentage</li>
+            <li>Budget alerts for categories near their limit</li>
+            <li>Top spending category highlighted</li>
+            <li>Last 5 transactions with category and amount</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-sub">THIS MONTH'S BALANCE</div>
+                <div class="mockup-header-amount">₱14,320.00</div>
+                <div style="font-size:7px;color:rgba(255,255,255,.7);margin-top:2px;">▲ Surplus · 44.8% savings rate</div>
+                <div class="mockup-header-row">
+                  <div class="mockup-stat-pill">
+                    <div class="label2">Income</div>
+                    <div class="val">₱32,000</div>
+                  </div>
+                  <div class="mockup-stat-pill">
+                    <div class="label2">Expenses</div>
+                    <div class="val">₱17,680</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mockup-body">
+                <div class="mockup-section-title">⚠️ Budget Alerts</div>
+                <div class="mockup-card">
+                  <div class="mockup-card-row">
+                    <div class="mockup-card-label">🍽️ Food</div>
+                    <div class="mockup-card-value r">92%</div>
+                  </div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:92%;background:#EF4444;"></div></div>
+                </div>
+                <div class="mockup-section-title">🏆 Top Category</div>
+                <div class="mockup-card">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:16px;">🏠</span>
+                    <div>
+                      <div class="mockup-card-label">Rent</div>
+                      <div class="mockup-card-value" style="font-size:11px;">₱11,800.00</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mockup-section-title">Recent Transactions</div>
+                <div class="mockup-card" style="padding:6px 8px;">
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">🍽️</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">FOOD</div><div class="mockup-tx-note">Lunch</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱185</div>
+                  </div>
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">💼</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">SALARY</div><div class="mockup-tx-note">Semi-monthly</div></div>
+                    <div class="mockup-tx-amt" style="color:#10B981;">+₱15,000</div>
+                  </div>
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">🚕</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">FARE</div><div class="mockup-tx-note">Grab ride</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱120</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab active"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSACTIONS preview -->
+      <div class="preview-showcase" id="tab-transactions" style="display:none;">
+        <div class="preview-info fade-up">
+          <h2>All your transactions in one place</h2>
+          <p>Toggle between expenses and income. Search, filter, and paginate through your full history without leaving the screen.</p>
+          <ul class="preview-list">
+            <li>Expenses / Income toggle in one tab</li>
+            <li>Real-time search by note or category</li>
+            <li>Filter by This Month / Last Month / All Time</li>
+            <li>Filter by specific category</li>
+            <li>15 records per page with numbered pagination</li>
+            <li>Tap any expense to edit it inline</li>
+            <li>Recurring badge (🔁) on auto-logged entries</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-title">Transactions</div>
+                <div class="mockup-header-row">
+                  <div class="mockup-stat-pill"><div class="label2">Expenses</div><div class="val">₱17,680</div></div>
+                  <div class="mockup-stat-pill"><div class="label2">Income</div><div class="val">₱32,000</div></div>
+                </div>
+              </div>
+              <div class="mockup-body">
+                <div style="display:flex;gap:4px;background:#F3F4F6;border-radius:10px;padding:3px;">
+                  <div style="flex:1;background:#EF4444;border-radius:8px;padding:4px;text-align:center;font-size:7px;font-weight:700;color:white;">↑ Expenses</div>
+                  <div style="flex:1;border-radius:8px;padding:4px;text-align:center;font-size:7px;font-weight:700;color:#6B7280;">↓ Income</div>
+                </div>
+                <div style="background:white;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:4px;border:1px solid #E5E7EB;">
+                  <span style="font-size:9px;color:#9CA3AF;">🔍</span>
+                  <span style="font-size:7px;color:#9CA3AF;">Search expenses...</span>
+                </div>
+                <div class="mockup-card" style="padding:6px 8px;">
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">🏠</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">RENT 🔁</div><div class="mockup-tx-note">Monthly rent</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱11,800</div>
+                  </div>
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">🍽️</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">FOOD</div><div class="mockup-tx-note">Dinner</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱320</div>
+                  </div>
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">🛒</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">GROCERY</div><div class="mockup-tx-note">SM Supermarket</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱820</div>
+                  </div>
+                  <div class="mockup-tx-item">
+                    <div class="mockup-tx-icon">📄</div>
+                    <div class="mockup-tx-info"><div class="mockup-tx-cat">BILLS</div><div class="mockup-tx-note">Electricity</div></div>
+                    <div class="mockup-tx-amt" style="color:#EF4444;">-₱980</div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:center;gap:4px;margin-top:2px;">
+                  <div style="width:20px;height:16px;background:#1F2937;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:6px;color:white;font-weight:700;">1</div>
+                  <div style="width:20px;height:16px;background:#F3F4F6;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:6px;color:#6B7280;font-weight:700;">2</div>
+                  <div style="width:20px;height:16px;background:#F3F4F6;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:6px;color:#6B7280;font-weight:700;">3</div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab active"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUDGET preview -->
+      <div class="preview-showcase" id="tab-budget" style="display:none;">
+        <div class="preview-info fade-up">
+          <h2>Stay inside every budget</h2>
+          <p>Set a monthly limit for each spending category and watch your progress in real time. Alerts kick in before you overspend.</p>
+          <ul class="preview-list">
+            <li>Monthly limit per category with progress bar</li>
+            <li>Yellow warning at 80%, red alert at 100%</li>
+            <li>Push notification when thresholds are crossed</li>
+            <li>Add custom categories with emoji picker</li>
+            <li>Toggle categories on/off without deleting</li>
+            <li>Yearly projection shown per category</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-title">Manage Your Budget</div>
+                <div class="mockup-header-sub">Set limits and track spending goals</div>
+              </div>
+              <div class="mockup-body">
+                <div style="background:#FEF2F2;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:5px;">
+                  <span style="font-size:9px;">🔴</span>
+                  <div>
+                    <div style="font-size:7px;font-weight:700;color:#1F2937;">🍽️ Food — 92% used</div>
+                    <div style="font-size:6px;color:#6B7280;">Over budget by ₱680</div>
+                  </div>
+                </div>
+                <div style="background:#FFFBEB;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:5px;">
+                  <span style="font-size:9px;">⚠️</span>
+                  <div>
+                    <div style="font-size:7px;font-weight:700;color:#1F2937;">🛒 Grocery — 83% used</div>
+                    <div style="font-size:6px;color:#6B7280;">₱510 remaining</div>
+                  </div>
+                </div>
+                <div class="mockup-card">
+                  <div class="mockup-card-row"><div class="mockup-card-label">🏠 Rent</div><div style="font-size:6px;color:#6B7280;">₱11,800 / ₱12,000</div></div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:98%;background:#10B981;"></div></div>
+                  <div style="font-size:6px;color:#9CA3AF;margin-top:2px;">Yearly: ₱144,000</div>
+                </div>
+                <div class="mockup-card">
+                  <div class="mockup-card-row"><div class="mockup-card-label">📄 Bills</div><div style="font-size:6px;color:#6B7280;">₱980 / ₱2,500</div></div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:39%;background:#10B981;"></div></div>
+                  <div style="font-size:6px;color:#9CA3AF;margin-top:2px;">Yearly: ₱30,000</div>
+                </div>
+                <div class="mockup-card">
+                  <div class="mockup-card-row"><div class="mockup-card-label">🚕 Fare</div><div style="font-size:6px;color:#6B7280;">₱920 / ₱1,500</div></div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:61%;background:#F59E0B;"></div></div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab active"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS preview -->
+      <div class="preview-showcase" id="tab-analytics" style="display:none;">
+        <div class="preview-info fade-up">
+          <h2>Understand your spending patterns</h2>
+          <p>Charts, breakdowns, and AI-style insights generated from your real data — no subscriptions, no cloud processing.</p>
+          <ul class="preview-list">
+            <li>Bar chart by Day / Week / Month / Year</li>
+            <li>Category breakdown with percentage bars</li>
+            <li>One-tap insight generation</li>
+            <li>Spending trends vs. budget limits</li>
+            <li>Personalized recommendations with priority</li>
+            <li>Projected monthly spending estimates</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-title">Spending Insights</div>
+                <div class="mockup-header-sub">Analysis of your financial habits</div>
+              </div>
+              <div class="mockup-body">
+                <div style="display:flex;gap:4px;">
+                  <div style="flex:1;text-align:center;background:white;border-radius:8px;padding:5px;border-bottom:2px solid #EF4444;">
+                    <div style="font-size:6px;color:#9CA3AF;text-transform:uppercase;font-weight:700;">Total Spent</div>
+                    <div style="font-size:9px;font-weight:800;color:#EF4444;">₱17,680</div>
+                  </div>
+                  <div style="flex:1;text-align:center;background:white;border-radius:8px;padding:5px;border-bottom:2px solid #3B82F6;">
+                    <div style="font-size:6px;color:#9CA3AF;text-transform:uppercase;font-weight:700;">Transactions</div>
+                    <div style="font-size:9px;font-weight:800;color:#3B82F6;">47</div>
+                  </div>
+                  <div style="flex:1;text-align:center;background:white;border-radius:8px;padding:5px;border-bottom:2px solid #10B981;">
+                    <div style="font-size:6px;color:#9CA3AF;text-transform:uppercase;font-weight:700;">Avg Tx</div>
+                    <div style="font-size:9px;font-weight:800;color:#10B981;">₱376</div>
+                  </div>
+                </div>
+                <div class="mockup-card">
+                  <div class="mockup-card-label" style="margin-bottom:4px;">Spending Chart — Month</div>
+                  <div class="mockup-bar-chart">
+                    <div class="mockup-bar-wrap"><div class="mockup-bar" style="height:28px;"></div><div class="mockup-bar-lbl">W1</div></div>
+                    <div class="mockup-bar-wrap"><div class="mockup-bar" style="height:42px;"></div><div class="mockup-bar-lbl">W2</div></div>
+                    <div class="mockup-bar-wrap"><div class="mockup-bar" style="height:35px;"></div><div class="mockup-bar-lbl">W3</div></div>
+                    <div class="mockup-bar-wrap"><div class="mockup-bar" style="height:20px;"></div><div class="mockup-bar-lbl">W4</div></div>
+                  </div>
+                </div>
+                <div class="mockup-card">
+                  <div class="mockup-card-label" style="margin-bottom:4px;">Category Breakdown</div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span style="font-size:7px;font-weight:700;color:#1F2937;">🏠 Rent</span><span style="font-size:7px;font-weight:700;">67%</span></div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:67%;background:#3B82F6;"></div></div>
+                  <div style="display:flex;justify-content:space-between;margin-top:4px;margin-bottom:2px;"><span style="font-size:7px;font-weight:700;color:#1F2937;">🍽️ Food</span><span style="font-size:7px;font-weight:700;">21%</span></div>
+                  <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:21%;background:#3B82F6;"></div></div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab active"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GOALS preview -->
+      <div class="preview-showcase" id="tab-goals" style="display:none;">
+        <div class="preview-info fade-up">
+          <h2>Save toward what matters most</h2>
+          <p>Set a target, deposit money anytime, and watch your progress grow. FinTrack celebrates when you hit the finish line.</p>
+          <ul class="preview-list">
+            <li>Create goals with a name, target, and emoji</li>
+            <li>Deposit any amount toward a goal</li>
+            <li>Progress bar + percentage + amount remaining</li>
+            <li>Completion detection with 🎉 alert</li>
+            <li>Completed goals show a ✅ badge</li>
+            <li>Total saved across all goals shown in hero</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-title">Savings Goals</div>
+                <div class="mockup-header-row">
+                  <div class="mockup-stat-pill"><div class="label2">Total Saved</div><div class="val">₱69,700</div></div>
+                  <div class="mockup-stat-pill"><div class="label2">Goals</div><div class="val">4</div></div>
+                  <div class="mockup-stat-pill"><div class="label2">Done</div><div class="val">1</div></div>
+                </div>
+              </div>
+              <div class="mockup-body">
+                <div class="mockup-card">
+                  <div class="mockup-goal-item">
+                    <div class="mockup-goal-row"><div class="mockup-goal-name">🏦 Emergency Fund</div><div class="mockup-goal-pct">44%</div></div>
+                    <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:44%;background:#10B981;"></div></div>
+                    <div style="font-size:6px;color:#9CA3AF;">₱22,000 / ₱50,000 · ₱28,000 to go</div>
+                  </div>
+                  <div class="mockup-goal-item">
+                    <div class="mockup-goal-row"><div class="mockup-goal-name">💻 New Laptop ✅</div><div class="mockup-goal-pct" style="color:#10B981;">100%</div></div>
+                    <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:100%;background:#10B981;"></div></div>
+                    <div style="font-size:6px;color:#10B981;font-weight:700;">Goal reached!</div>
+                  </div>
+                  <div class="mockup-goal-item">
+                    <div class="mockup-goal-row"><div class="mockup-goal-name">✈️ Vacation Fund</div><div class="mockup-goal-pct">34%</div></div>
+                    <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:34%;background:#10B981;"></div></div>
+                    <div style="font-size:6px;color:#9CA3AF;">₱8,500 / ₱25,000</div>
+                  </div>
+                  <div class="mockup-goal-item" style="border-bottom:none;">
+                    <div class="mockup-goal-row"><div class="mockup-goal-name">📱 New Phone</div><div class="mockup-goal-pct">23%</div></div>
+                    <div class="mockup-progress-bg"><div class="mockup-progress-fill" style="width:23%;background:#10B981;"></div></div>
+                    <div style="font-size:6px;color:#9CA3AF;">₱4,200 / ₱18,000</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab active"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS preview -->
+      <div class="preview-showcase" id="tab-settings" style="display:none;">
+        <div class="preview-info fade-up">
+          <h2>Quick, clean settings</h2>
+          <p>No clutter. Just the two things that matter — your currency and your daily reminder time.</p>
+          <ul class="preview-list">
+            <li>10 currencies — tap to switch instantly</li>
+            <li>Live preview shows formatted amounts</li>
+            <li>Daily reminder toggle with custom time</li>
+            <li>All settings persisted in local SQLite</li>
+          </ul>
+        </div>
+        <div class="preview-mockup">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <div class="mockup-header">
+                <div class="mockup-header-title">Settings</div>
+                <div class="mockup-header-sub">Customize your experience</div>
+              </div>
+              <div class="mockup-body">
+                <div class="mockup-section-title">Currency</div>
+                <div class="mockup-card" style="text-align:center;padding:10px;">
+                  <div style="font-size:7px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.05em;font-weight:600;">Preview</div>
+                  <div style="font-size:18px;font-weight:900;color:#1F2937;margin-top:2px;">₱12,345.67</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div style="background:#D1FAE5;border:1.5px solid #10B981;border-radius:8px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;align-items:center;gap:5px;"><span style="font-size:10px;font-weight:800;">₱</span><div><div style="font-size:7px;font-weight:700;color:#1F2937;">PHP</div><div style="font-size:6px;color:#6B7280;">Philippine Peso</div></div></div>
+                    <span style="font-size:9px;color:#10B981;">✓</span>
+                  </div>
+                  <div style="background:#F3F4F6;border-radius:8px;padding:5px 8px;display:flex;align-items:center;gap:5px;">
+                    <span style="font-size:10px;font-weight:800;color:#6B7280;">$</span><div><div style="font-size:7px;font-weight:700;color:#1F2937;">USD</div><div style="font-size:6px;color:#6B7280;">US Dollar</div></div>
+                  </div>
+                  <div style="background:#F3F4F6;border-radius:8px;padding:5px 8px;display:flex;align-items:center;gap:5px;">
+                    <span style="font-size:10px;font-weight:800;color:#6B7280;">€</span><div><div style="font-size:7px;font-weight:700;color:#1F2937;">EUR</div><div style="font-size:6px;color:#6B7280;">Euro</div></div>
+                  </div>
+                </div>
+                <div class="mockup-section-title" style="margin-top:4px;">Notifications</div>
+                <div class="mockup-card">
+                  <div class="mockup-card-row">
+                    <div>
+                      <div style="font-size:7px;font-weight:600;color:#1F2937;">Daily Reminder</div>
+                      <div style="font-size:6px;color:#9CA3AF;">Log expenses daily</div>
+                    </div>
+                    <div style="width:24px;height:14px;background:#10B981;border-radius:999px;position:relative;">
+                      <div style="width:10px;height:10px;background:white;border-radius:50%;position:absolute;right:2px;top:2px;"></div>
+                    </div>
+                  </div>
+                  <div style="margin-top:5px;display:flex;align-items:center;gap:4px;">
+                    <div style="background:#F3F4F6;border-radius:6px;padding:3px 6px;font-size:9px;font-weight:800;color:#1F2937;">20</div>
+                    <span style="font-size:9px;font-weight:800;color:#1F2937;">:</span>
+                    <div style="background:#F3F4F6;border-radius:6px;padding:3px 6px;font-size:9px;font-weight:800;color:#1F2937;">00</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mockup-tabbar">
+                <div class="mockup-tab"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+                <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+                <div class="mockup-tab active"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CURRENCIES ───────────────────────────────────────────────────── -->
+<section class="section-sm currencies-section" id="currencies">
+  <div class="container">
+    <div class="section-header fade-up">
+      <span class="label">Multi-Currency</span>
+      <h2>Your currency, your way</h2>
+      <p>Switch between 10 currencies with one tap. The symbol updates everywhere instantly.</p>
+    </div>
+    <div class="currencies-grid">
+      <div class="currency-pill"><span class="currency-symbol">₱</span> PHP — Philippine Peso</div>
+      <div class="currency-pill"><span class="currency-symbol">$</span> USD — US Dollar</div>
+      <div class="currency-pill"><span class="currency-symbol">€</span> EUR — Euro</div>
+      <div class="currency-pill"><span class="currency-symbol">£</span> GBP — British Pound</div>
+      <div class="currency-pill"><span class="currency-symbol">¥</span> JPY — Japanese Yen</div>
+      <div class="currency-pill"><span class="currency-symbol">A$</span> AUD — Australian Dollar</div>
+      <div class="currency-pill"><span class="currency-symbol">C$</span> CAD — Canadian Dollar</div>
+      <div class="currency-pill"><span class="currency-symbol">S$</span> SGD — Singapore Dollar</div>
+      <div class="currency-pill"><span class="currency-symbol">₩</span> KRW — South Korean Won</div>
+      <div class="currency-pill"><span class="currency-symbol">₹</span> INR — Indian Rupee</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TECH STACK ───────────────────────────────────────────────────── -->
+<section class="section-sm tech-section">
+  <div class="container">
+    <div class="section-header fade-up">
+      <span class="label">Built With</span>
+      <h2>Modern, proven technology</h2>
+    </div>
+    <div class="tech-grid">
+      <div class="tech-pill"><span class="tech-dot" style="background:#61DAFB;"></span>React Native 0.88</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#000;"></span>Expo SDK 58</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#003B57;"></span>SQLite (expo-sqlite)</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#6366F1;"></span>React Navigation 7</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#F59E0B;"></span>Day.js</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#10B981;"></span>Expo Notifications</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#3B82F6;"></span>Expo Linear Gradient</div>
+      <div class="tech-pill"><span class="tech-dot" style="background:#1F2937;"></span>EAS Build</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DOWNLOAD ─────────────────────────────────────────────────────── -->
+<section class="section download-section" id="download">
+  <div class="container download-inner">
+    <div class="download-content fade-up">
+      <span class="label" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.9);">Free Download</span>
+      <h2>Get FinTrack on your phone</h2>
+      <p>Download the APK directly and install on any Android device. No Play Store account needed.</p>
+      <div class="download-buttons">
+        <a href="https://expo.dev/artifacts/eas/WbpySKxc4ovqwj_71gJ0FJ_5ItnTDwLsw1H7VHZGXfc.apk" class="download-btn" id="apkDownloadBtn">
+          <div class="download-btn-icon">🤖</div>
+          <div class="download-btn-text">
+            <small>Download for</small>
+            <strong>Android APK</strong>
+          </div>
+        </a>
+        <a href="https://github.com/iamvince31/FinTrack" target="_blank" class="download-btn">
+          <div class="download-btn-icon">💻</div>
+          <div class="download-btn-text">
+            <small>Build from source</small>
+            <strong>GitHub Repo</strong>
+          </div>
+        </a>
+      </div>
+      <div class="download-note">
+        🔒 No account needed · 100% free · No ads · Works offline
+      </div>
+    </div>
+    <div class="download-visual">
+      <div class="download-phone">
+        <div class="mockup-screen" style="aspect-ratio:9/19.5;background:#F9FAFB;">
+          <div class="mockup-header" style="padding:20px 14px 14px;">
+            <div style="font-size:11px;font-weight:800;color:white;margin-bottom:4px;">FinTrack</div>
+            <div style="font-size:7px;color:rgba(255,255,255,.75);">BALANCE THIS MONTH</div>
+            <div style="font-size:22px;font-weight:900;color:white;margin-top:4px;">₱14,320.00</div>
+            <div style="font-size:7px;color:rgba(255,255,255,.8);margin-top:2px;">▲ Surplus · 44.8% saved</div>
+          </div>
+          <div style="padding:10px;display:flex;flex-direction:column;gap:7px;flex:1;">
+            <div style="display:flex;gap:6px;">
+              <div style="flex:1;background:white;border-radius:10px;padding:7px;border-left:3px solid #10B981;">
+                <div style="font-size:6px;color:#9CA3AF;text-transform:uppercase;font-weight:700;">Income</div>
+                <div style="font-size:9px;font-weight:800;color:#10B981;margin-top:1px;">₱32,000</div>
+              </div>
+              <div style="flex:1;background:white;border-radius:10px;padding:7px;border-left:3px solid #EF4444;">
+                <div style="font-size:6px;color:#9CA3AF;text-transform:uppercase;font-weight:700;">Expenses</div>
+                <div style="font-size:9px;font-weight:800;color:#EF4444;margin-top:1px;">₱17,680</div>
+              </div>
+            </div>
+            <div style="background:white;border-radius:10px;padding:8px 10px;">
+              <div style="font-size:7px;font-weight:700;color:#1F2937;margin-bottom:5px;">Savings Goals</div>
+              <div style="margin-bottom:4px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span style="font-size:6px;color:#1F2937;font-weight:600;">🏦 Emergency Fund</span><span style="font-size:6px;font-weight:700;color:#10B981;">44%</span></div>
+                <div style="height:4px;background:#E5E7EB;border-radius:2px;overflow:hidden;"><div style="width:44%;height:100%;background:#10B981;border-radius:2px;"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span style="font-size:6px;color:#1F2937;font-weight:600;">✈️ Vacation Fund</span><span style="font-size:6px;font-weight:700;color:#10B981;">34%</span></div>
+                <div style="height:4px;background:#E5E7EB;border-radius:2px;overflow:hidden;"><div style="width:34%;height:100%;background:#10B981;border-radius:2px;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="mockup-tabbar">
+            <div class="mockup-tab active"><div class="mockup-tab-icon">🏠</div><div class="mockup-tab-label">Home</div></div>
+            <div class="mockup-tab"><div class="mockup-tab-icon">↕</div><div class="mockup-tab-label">Trans</div></div>
+            <div class="mockup-tab"><div class="mockup-tab-icon">🚩</div><div class="mockup-tab-label">Goals</div></div>
+            <div class="mockup-tab"><div class="mockup-tab-icon">👛</div><div class="mockup-tab-label">Budget</div></div>
+            <div class="mockup-tab"><div class="mockup-tab-icon">📊</div><div class="mockup-tab-label">Stats</div></div>
+            <div class="mockup-tab"><div class="mockup-tab-icon">⚙️</div><div class="mockup-tab-label">Settings</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ───────────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">
+        <img src="../assets/logo.png" alt="FinTrack" style="width:32px;height:32px;object-fit:contain;border-radius:8px;mix-blend-mode:screen;" />
+        FinTrack
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#preview">Preview</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/your-username/FinTrack" target="_blank">GitHub</a>
+      </div>
+    </div>
+    <div class="footer-copy">
+      Built with React Native + Expo · All data stays on your device · No tracking, no ads, no account needed.
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── Preview tab switcher ──────────────────────────────────────────
+  const tabs = document.querySelectorAll('.preview-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      ['home','transactions','budget','analytics','goals','settings'].forEach(id => {
+        const el = document.getElementById('tab-' + id);
+        if (el) el.style.display = id === target ? 'grid' : 'none';
+      });
+    });
+  });
+
+  // ── Scroll animations ─────────────────────────────────────────────
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // ── APK download ─────────────────────────────────────────────────
+  // Direct download link is set on the anchor — no JS needed.
+</script>
+
+</body>
+</html>
